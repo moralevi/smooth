@@ -220,7 +220,7 @@ impl App {
         st.user = util::user_name();
         st.todos = store::load(&file("todos.json"));
         st.own = store::load(&file("events.json"));
-        st.stash = store::load(&file("stash.json"));
+        st.stash = crate::clips::load(&util::data_dir());
         st.screen = store::load(&file("screen.json"));
         st.battery = power::battery();
         st.claude_ready = crate::install::claude_ready();
@@ -1059,6 +1059,10 @@ impl App {
         for s in &self.screens {
             crate::drop::accept(s.input);
         }
+        // Before anything is drawn. Windows shows them to recordings anyway unless told not to.
+        if self.st.cfg.general.hide_from_capture {
+            self.hide_from_capture();
+        }
         self.st.monitor = self.screens.first().map_or(0, |s| s.m.id);
         let px = if self.screens.iter().any(|s| s.scale > 1.55) { 96 } else { 64 };
         if crate::icons::SIZE.swap(px, Relaxed) != px {
@@ -1104,6 +1108,18 @@ impl App {
         }
         self.wallpaper();
         self.look_around();
+    }
+
+    /// Whether recordings and streams see us. Says so when Windows does not go along with hiding.
+    fn hide_from_capture(&mut self) {
+        let hide = self.st.cfg.general.hide_from_capture;
+        let mut ok = true;
+        for o in &self.screens {
+            ok &= o.hide_from_capture(hide);
+        }
+        if hide && !ok {
+            self.say(tr("Windows did not hide Smooth from recordings"), tr("Others may see it when you share the screen"));
+        }
     }
 
     /// Hide the taskbar, take the keys: whatever the settings say.
@@ -1777,6 +1793,9 @@ impl App {
         if was.ai != now.ai {
             self.after(Tick::Limits, 0);
         }
+        if was.general.hide_from_capture != now.general.hide_from_capture {
+            self.hide_from_capture();
+        }
         if now.general.updates && !was.general.updates {
             self.look_for_update();
         }
@@ -1810,7 +1829,7 @@ impl App {
             ok &= store::save(&file("events.json"), &st.own).is_ok();
         }
         if u.stash {
-            ok &= store::save(&file("stash.json"), &st.stash).is_ok();
+            ok &= crate::clips::save(&util::data_dir(), &st.stash).is_ok();
         }
         if u.screen {
             ok &= store::save(&file("screen.json"), &st.screen).is_ok();

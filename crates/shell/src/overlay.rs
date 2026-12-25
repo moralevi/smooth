@@ -169,6 +169,9 @@ impl Overlay {
             win::destroy(show);
         })
     }
+    pub fn hide_from_capture(&self, hide: bool) -> bool {
+        win::hide_from_capture(self.show, hide)
+    }
     fn inside(gfx: &Rc<Gfx>, st: &State, m: &Monitor, show: isize, input: isize) -> Result<Overlay> {
         let scale = m.scale * st.cfg.general.size.factor();
         let c = &gfx.compositor;

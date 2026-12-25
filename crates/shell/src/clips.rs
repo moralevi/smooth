@@ -15,9 +15,11 @@ use smooth_core::config::Island;
 use smooth_core::edit::TextBox;
 use smooth_core::i18n::tr;
 use smooth_core::rect;
-use smooth_core::stash::{is_shot, Picture, Sort, StashKind};
+use smooth_core::stash::{is_shot, Picture, Sort, Stash, StashKind};
+use smooth_core::{secrets, store};
 use smooth_platform::image::Pixels;
-use smooth_platform::{apps, clipboard, keys, util, wins};
+use smooth_platform::{apps, clipboard, keys, util, vault, wins};
+use std::path::Path;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
@@ -60,6 +62,41 @@ const SNIPPING: &str = "Microsoft.ScreenSketch_";
 /// How many large pictures stay in memory while the list is open.
 const LARGE: usize = 12;
 
+/// The list, which only this user of Windows can read, and the open one of versions before 0.4.1.
+const SEALED: &str = "stash.dat";
+const PLAIN: &str = "stash.json";
+
+pub fn load(dir: &Path) -> Stash {
+    let (sealed, plain) = (dir.join(SEALED), dir.join(PLAIN));
+    if !sealed.exists() {
+        let s = store::load(&plain);
+        if plain.exists() {
+            // If this fails, the open one stays, and the next save tries again.
+            let _ = save(dir, &s);
+        }
+        return s;
+    }
+    let Some(text) = vault::read(&sealed) else { return Stash::default() };
+    match serde_json::from_str(&text) {
+        Ok(s) => {
+            // Left behind if we were stopped between writing the one and deleting the other.
+            let _ = std::fs::remove_file(plain);
+            s
+        }
+        Err(_) => {
+            let _ = std::fs::rename(&sealed, sealed.with_extension("bad"));
+            Stash::default()
+        }
+    }
+}
+pub fn save(dir: &Path, s: &Stash) -> std::io::Result<()> {
+    vault::write(&dir.join(SEALED), &serde_json::to_string(s)?)?;
+    match std::fs::remove_file(dir.join(PLAIN)) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+    }
+}
+
 impl App {
     /// Something was copied somewhere.
     pub fn copied(&mut self, c: Copied) {
@@ -70,6 +107,9 @@ impl App {
             }
         }
         if !self.st.cfg.feeds.clipboard {
+            return;
+        }
+        if self.st.cfg.feeds.skip_secrets && matches!(&c.kind, StashKind::Text(t) if secrets::secret(t)) {
             return;
         }
         let shot = c.picture.is_some_and(|p| p.shot);
@@ -472,5 +512,25 @@ impl App {
             }
         }
         self.aside();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn an_open_list_is_sealed() {
+        let dir = std::env::temp_dir().join(format!("smooth-stash-{}", std::process::id()));
+        let mut s = Stash::default();
+        s.push(StashKind::Text("remember me".into()), 5, None);
+        store::save(&dir.join(PLAIN), &s).unwrap();
+        let there = |s: Stash| s.items.first().map(|i| i.kind.clone());
+        let want = Some(StashKind::Text("remember me".into()));
+        assert_eq!(there(load(&dir)), want);
+        assert!(!dir.join(PLAIN).exists());
+        let raw = std::fs::read(dir.join(SEALED)).unwrap();
+        assert!(!raw.windows(8).any(|w| w == b"remember"));
+        assert_eq!(there(load(&dir)), want);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

@@ -414,8 +414,12 @@ fn rows(l: &mut List, p: Page) {
             l.section(tr("What stays here"));
             l.note(tr("There is no account and no tracking. Notes, codes, clipboard and screen time live in one folder on this PC and are never sent anywhere."));
             l.toggle(tr("Remember what I copy"), tr("Passwords from password managers are always skipped"), cfg.feeds.clipboard, |c| c.feeds.clipboard ^= true);
+            l.toggle(tr("Skip keys and tokens"), tr("Copied API keys, bot tokens and addresses with a password are not remembered"), cfg.feeds.skip_secrets, |c| c.feeds.skip_secrets ^= true);
+            l.toggle(tr("Hide from recordings"), tr("Streams, shared screens and screenshots do not show Smooth"), cfg.general.hide_from_capture, |c| c.general.hide_from_capture ^= true);
             l.section(tr("What goes online"));
-            l.note(tr("GitHub is asked for new versions, unless you switch that off. The rest only if you switch it on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser."));
+            l.note(tr(
+                "Only what you switch on: new versions (GitHub), weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser.",
+            ));
             l.button(tr("Your data"), "", tr("Open folder"), Act::Url(smooth_platform::util::data_dir().to_string_lossy().into_owned()));
         }
         Page::About => {

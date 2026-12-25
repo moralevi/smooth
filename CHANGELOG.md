@@ -3,6 +3,21 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.4.1
+
+The first version of the moralevi fork, changed on 25 December 2026.
+
+### New
+
+- Recordings, streams, shared screens and screenshots do not show Smooth. There is a switch under *Settings → Privacy*.
+- Copied API keys, bot tokens, stream keys and addresses with a password are not remembered. This has a switch there too.
+
+### Better
+
+- The list of what you copied is encrypted, and only your Windows account can open it. The old open list is moved over and deleted.
+  Copied pictures are still ordinary files.
+- Smooth looks for new versions only when you ask it to, and takes them from this fork.
+
 ## 0.4.0
 
 ### New

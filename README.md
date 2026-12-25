@@ -10,6 +10,10 @@ written in Rust, drawn by the compositor that Windows itself uses. No browser en
 > **State: 0.4, early.** It runs, and it is careful with your taskbar, but it has been used on very few computers so
 > far. `smooth --try` starts it next to the normal taskbar and changes nothing.
 
+> **This is a fork** of [fursonek/smooth](https://github.com/fursonek/smooth), changed since 25 December 2026 to keep more to itself:
+> it stays out of recordings and streams, encrypts the clipboard list, does not remember copied keys and tokens, and looks for
+> updates only when asked, and only here. The [changelog](CHANGELOG.md) has the details.
+
 ## What it does
 
 **The bar** has one island per thing: apps, date and weather, memory, processor, disks, network, AI plan limits, GitHub
@@ -85,7 +89,7 @@ Replacing a part of the system is only acceptable if it can never leave you with
 
 ## Getting it
 
-Download `smooth.exe` from the [latest release](https://github.com/fursonek/smooth/releases/latest). It is one file:
+Download `smooth.exe` from the [latest release](https://github.com/moralevi/smooth/releases/latest). It is one file:
 
 ```
 smooth.exe --try        beside the Windows taskbar, no keys taken
@@ -102,8 +106,8 @@ Visual Studio C++ build tools, and run `cargo build --release`; the program is t
 Needs Windows 11 on x64. So far it has run on one build of Windows, 26300.
 
 **Updates** come from inside. When there is a new version, the pill says so; a click shows what is new, and *Update now* brings
-it. Smooth is back within a second or two, with a running timer still running. If the new version does not start, the old one takes its place
-again. Nothing is installed without that click, and *Settings → About* has a switch to stop looking.
+it. Looking for them is off until you switch it on. Smooth is back within a second or two, with a running timer still running. If the new version does not start, the old one takes its place
+again. Nothing is installed without that click, and the switch is under *Settings → About*.
 
 ## What it costs
 
@@ -123,20 +127,20 @@ time at rest comes from reading the load for the islands every two seconds, and 
 
 ## Privacy
 
-There is no telemetry and no account. One thing is on from the start, and can be switched off under *Settings → About*: a few times a
-day Smooth asks GitHub whether there is a new version. GitHub sees what it sees of every visitor, an address and the name of the program. Everything
-else talks to the network only once you switch it on:
+There is no telemetry and no account. Nothing talks to the network until you switch it on. GitHub sees what it sees of every visitor,
+an address and the name of the program.
 
 | | |
 |---|---|
-| New versions | nothing about you or your computer, to [GitHub](https://github.com/fursonek/smooth/releases) |
+| New versions | nothing about you or your computer, to [GitHub](https://github.com/moralevi/smooth/releases) |
 | Weather | what you type to find your town, then its coordinates, to [Open-Meteo](https://open-meteo.com) |
 | GitHub activity | your public contributions page, once you enter a user name |
 | Calendars | the `.ics` addresses you add |
 | AI plan limits | the `https://` addresses you add, if any |
 
-Login codes are found by looking at notifications on your computer, and stay there. The clipboard list, pictures included, is
-a folder on your computer and nothing else. It can be switched off, and leaves out what password managers mark as private. AI plan limits come from files T3 Code and Codex keep on your computer and from the
+Login codes are found by looking at notifications on your computer, and stay there. The clipboard list stays on
+your computer, encrypted for your Windows account; programs you run yourself can still open it. Copied pictures are ordinary files in
+a folder next to it. The list can be switched off, and leaves out what password managers mark as private and what looks like a key or token. AI plan limits come from files T3 Code and Codex keep on your computer and from the
 status line of Claude Code, which you can connect in the settings; Smooth never signs in anywhere for them. The pictures of
 people in notifications come from the list of notifications Windows keeps.
 
