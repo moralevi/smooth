@@ -10,6 +10,8 @@ The first version of the moralevi fork, changed on 25 December 2026.
 ### New
 
 - Recordings, streams, shared screens and screenshots do not show Smooth. There is a switch under *Settings → Privacy*.
+- Smooth ends completely while a game with Easy Anti-Cheat or BattlEye runs, or one from a list of your own, and comes back about
+  ten seconds after it. The Windows taskbar is there in the meantime. The list and the switch are under *Settings → General*.
 - Copied API keys, bot tokens, stream keys and addresses with a password are not remembered. This has a switch there too.
 
 ### Better

@@ -87,6 +87,16 @@ Replacing a part of the system is only acceptable if it can never leave you with
 - No system file is touched, nothing is injected into other programs, no administrator rights are needed.
 - If all else fails: `smooth --restore`.
 
+## Games with anti-cheat
+
+Anti-cheat software looks at every program that watches the keyboard, lies above the game or hides from recordings, and Smooth does all
+three. So it ends completely within about two seconds of Easy Anti-Cheat, BattlEye or a game on your list starting, and the Windows taskbar takes over. A tiny
+process without a window or a hook looks at the names of the running programs every two seconds, and starts Smooth again ten seconds after the
+game has gone. `smooth --quit` ends that one too.
+
+VRChat and Escape from Tarkov are on the list from the start; *Settings → General* has the list and a switch. Games with an anti-cheat of
+their own, like Valorant, have to be added by hand. Nobody but the makers of an anti-cheat can promise what it accepts.
+
 ## Getting it
 
 Download `smooth.exe` from the [latest release](https://github.com/moralevi/smooth/releases/latest). It is one file:

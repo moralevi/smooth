@@ -20,6 +20,7 @@ mod ui;
 mod uia;
 mod update;
 mod views;
+mod wait;
 mod win;
 
 use smooth_platform::{taskbar, util};
@@ -30,7 +31,7 @@ use windows::Win32::UI::HiDpi::*;
 const HELP: &str = "smooth [option]
   (nothing)     start, or open the settings of the running copy
   --try         start beside the Windows taskbar: nothing is hidden, no keys are taken
-  --quit        end the running copy
+  --quit        end the running copy, or the one that waits for a game to end
   --restore     bring the Windows taskbar back
   --install     copy to your programs, with a shortcut
   --uninstall   remove that copy
@@ -62,9 +63,11 @@ fn main() {
         }
         "--guard" => guard::detach(arg(1).parse().unwrap_or(0)),
         "--watch" => guard::watch(arg(1).parse().unwrap_or(0)),
+        "--wait" => wait::wait(&args[1..]),
         "--handover" => update::hand_over(arg(1).parse().unwrap_or(0), arg(2), &args[3.min(args.len())..]),
         "--restore" => taskbar::restore(),
         "--quit" => {
+            wait::stop();
             // Come back only when it is gone, so that whatever follows can start a new one.
             if let Some(pid) = win::call(win::Call::Quit) {
                 guard::ended(pid, Duration::from_secs(10));
@@ -92,6 +95,17 @@ fn run(trial: bool) {
             _ => std::thread::sleep(Duration::from_millis(50)),
         }
     }
+    if let Some(program) = wait::reason() {
+        if !trial {
+            taskbar::restore();
+        }
+        if wait::waiting() {
+            return wait::explain(&program);
+        }
+        return wait::start(trial);
+    }
+    // The game has just ended, and somebody was quicker than the one who waits.
+    wait::stop();
     let var = |k: &str| std::env::var(k).ok();
     let screens = var("SMOOTH_SCREEN").map_or(0, |s| s.split(',').filter_map(|n| n.trim().parse::<u32>().ok()).filter(|n| *n < 32).fold(0, |bits, n| bits | 1 << n));
     let how = app::Run { trial, hands_off: var("SMOOTH_TEST").is_some(), screens };

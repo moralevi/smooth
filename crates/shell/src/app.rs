@@ -117,6 +117,7 @@ pub struct Services {
     pub light: Sender<power::Cmd>,
     pub stats: Sender<Option<bool>>,
     pub clips: Sender<()>,
+    pub games: Sender<smooth_core::config::Games>,
     pub loader: Loader,
 }
 
@@ -233,6 +234,7 @@ impl App {
             light: power::brightness(link.post(Msg::Screens)),
             stats: jobs::stats(&link),
             clips: jobs::clips(&link),
+            games: jobs::games(&link, st.cfg.games.clone()),
             loader: Loader::new(&link),
         };
         let mut a = App {
@@ -838,6 +840,13 @@ impl App {
                 if !matches!(&self.grab, crate::input::Grab::Slide(Slide::Brightness(_), ..)) {
                     st.screens = v;
                     self.dirty |= topic::SOUND;
+                }
+            }
+            Msg::Playing => {
+                // The setting may have been switched off since.
+                if st.cfg.games.quit && !self.quit {
+                    crate::wait::start(self.run.trial);
+                    self.quit();
                 }
             }
             Msg::InUse(v) => {
@@ -1792,6 +1801,9 @@ impl App {
         }
         if was.ai != now.ai {
             self.after(Tick::Limits, 0);
+        }
+        if was.games != now.games {
+            let _ = self.to.games.send(now.games.clone());
         }
         if was.general.hide_from_capture != now.general.hide_from_capture {
             self.hide_from_capture();

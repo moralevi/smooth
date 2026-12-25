@@ -158,3 +158,28 @@ pub fn disks() -> Vec<Disk> {
         })
         .collect()
 }
+
+/// The names of all programs that run. None of them is opened for it.
+pub fn running() -> Vec<String> {
+    let mut out = vec![];
+    unsafe {
+        let Ok(s) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return out };
+        let mut e = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+        let mut more = Process32FirstW(s, &mut e).is_ok();
+        while more {
+            out.push(crate::util::text(&e.szExeFile));
+            more = Process32NextW(s, &mut e).is_ok();
+        }
+        let _ = CloseHandle(s);
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn we_are_running() {
+        let own = std::env::current_exe().unwrap().file_name().unwrap().to_string_lossy().into_owned();
+        assert!(super::running().iter().any(|r| r.eq_ignore_ascii_case(&own)));
+    }
+}

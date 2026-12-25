@@ -560,6 +560,19 @@ impl App {
                     self.say(tr("There is no such file"), &from);
                 }
             }
+            Field::Game => {
+                if let Some(name) = smooth_core::games::program(&text) {
+                    clear(self);
+                    self.set_field(None);
+                    self.set(|c| {
+                        if !c.games.quit_for.iter().any(|g| g.eq_ignore_ascii_case(&name)) {
+                            c.games.quit_for.push(name)
+                        }
+                    });
+                } else if !text.trim().is_empty() {
+                    self.say(tr("That cannot be on the list"), text.trim());
+                }
+            }
             Field::Name | Field::Font | Field::Github => self.set_field(None),
         }
     }

@@ -223,6 +223,10 @@ pub struct Alerts {
 pub struct Games {
     pub step_aside: bool,
     pub exes: Vec<String>,
+    /// End completely while a game with anti-cheat runs.
+    pub quit: bool,
+    /// Programs for which that is done, besides those that bring a known anti-cheat with them.
+    pub quit_for: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -325,7 +329,7 @@ impl Default for Alerts {
 }
 impl Default for Games {
     fn default() -> Self {
-        Self { step_aside: true, exes: vec![] }
+        Self { step_aside: true, exes: vec![], quit: true, quit_for: crate::games::usual() }
     }
 }
 impl Default for Feeds {

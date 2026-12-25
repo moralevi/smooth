@@ -193,6 +193,23 @@ fn rows(l: &mut List, p: Page) {
             l.switch(tr("Start with Windows"), "", st.autostart, Act::Autostart(!st.autostart));
             l.toggle(tr("Replace the taskbar"), tr("The Windows taskbar hides while this runs"), cfg.general.replace_taskbar, |c| c.general.replace_taskbar ^= true);
             l.toggle(tr("Step aside for games"), tr("Hides everything and lets go of the keyboard while a game is full screen"), cfg.games.step_aside, |c| c.games.step_aside ^= true);
+            l.section(tr("Games with anti-cheat"));
+            l.toggle(tr("End while they run"), tr("For Easy Anti-Cheat, BattlEye and the games below. Smooth comes back afterwards"), cfg.games.quit, |c| c.games.quit ^= true);
+            if cfg.games.quit {
+                for (i, g) in cfg.games.quit_for.iter().enumerate() {
+                    l.button(
+                        g,
+                        "",
+                        tr("Remove"),
+                        Act::Set(Rc::new(move |c| {
+                            if i < c.games.quit_for.len() {
+                                c.games.quit_for.remove(i);
+                            }
+                        })),
+                    );
+                }
+                l.field(tr("Add a game"), tr("The name of its program, as Task Manager shows it under Details"), Field::Game, "Game.exe");
+            }
         }
         Page::Look => {
             l.section(tr("Glass"));

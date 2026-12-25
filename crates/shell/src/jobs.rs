@@ -1,6 +1,7 @@
 //! Work done away from the interface: files, network, pictures. Each job sends its result back.
 use smooth_core::agents::Agent;
 use smooth_core::color::Color;
+use smooth_core::config::Games;
 use smooth_core::date::{self, Date};
 use smooth_core::feeds::{self, Town, Weather};
 use smooth_core::i18n::tr;
@@ -14,7 +15,7 @@ use smooth_platform::util::{data_dir, hwnd, thread, to_local};
 use smooth_platform::Post;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::SeqCst};
-use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{LPARAM, WPARAM};
@@ -29,6 +30,8 @@ pub enum Msg {
     Net(os::net::Net),
     Screens(Vec<os::power::Screen>),
     InUse(os::privacy::InUse),
+    /// A game with anti-cheat has started.
+    Playing,
     Notes(os::notify::Event),
     Tray(os::tray::Event),
     Windows(os::wins::Change),
@@ -200,6 +203,28 @@ pub fn stats(link: &Link) -> Sender<Option<bool>> {
             }
             let now = s.sample();
             link.send(Msg::Stats(now, top.map(|m| s.top(6, m))));
+        }
+    });
+    tx
+}
+
+/// Looks for games with anti-cheat, and wants to know when the settings for that have changed.
+pub fn games(link: &Link, first: Games) -> Sender<Games> {
+    let (tx, rx) = channel::<Games>();
+    let link = link.clone();
+    thread("games", move || {
+        let mut g = first;
+        loop {
+            // Anti-cheat starts seconds before the game does.
+            let new = if g.quit { rx.recv_timeout(Duration::from_secs(2)) } else { rx.recv().map_err(|_| RecvTimeoutError::Disconnected) };
+            match new {
+                Ok(new) => g = new,
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => return,
+            }
+            if g.quit && smooth_core::games::playing(&os::stats::running(), &g.quit_for).is_some() {
+                link.send(Msg::Playing);
+            }
         }
     });
     tx
@@ -459,4 +484,24 @@ pub fn choose_icon(link: &Link, id: String) {
             link.send(Msg::ChosenIcon(id, p));
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_game_is_noticed() {
+        let own = std::env::current_exe().unwrap().file_name().unwrap().to_string_lossy().into_owned();
+        let (link, rx) = Link::new(0);
+        let off = Games { quit: false, quit_for: vec![own], ..Games::default() };
+        let settings = games(&link, off.clone());
+        let heard = |s| matches!(rx.recv_timeout(Duration::from_secs(s)), Ok(Msg::Playing));
+        assert!(!heard(3), "switched off");
+        settings.send(Games { quit: true, ..off.clone() }).unwrap();
+        assert!(heard(1), "at once, when it is switched on");
+        assert!(heard(4), "and again a little later");
+        settings.send(Games { quit: true, quit_for: vec!["no-such-game.exe".into()], ..off }).unwrap();
+        while rx.try_recv().is_ok() {}
+        assert!(!heard(5), "somebody else's game");
+    }
 }

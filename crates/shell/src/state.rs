@@ -108,6 +108,8 @@ pub enum Field {
     Calendar,
     /// A file or address with limits.
     Limits,
+    /// A game for which we end.
+    Game,
     Name,
     Font,
     Filter,
